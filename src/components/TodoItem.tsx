@@ -1,28 +1,63 @@
 "use client";
 
+type Priority = "high" | "medium" | "low";
+
 type TodoItemProps = {
   id: string;
   text: string;
   completed: boolean;
+  priority: Priority;
+  dueDate?: string;
   isDeleting: boolean;
   isNew: boolean;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
 };
 
+const PRIORITY_BORDER: Record<Priority, string> = {
+  high: "border-l-4 border-l-red-500",
+  medium: "border-l-4 border-l-yellow-400",
+  low: "border-l-4 border-l-blue-400",
+};
+
+function getDueDateStatus(dueDate: string): "overdue" | "today" | "future" {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = new Date(dueDate);
+  due.setHours(0, 0, 0, 0);
+
+  if (due < today) return "overdue";
+  if (due.getTime() === today.getTime()) return "today";
+  return "future";
+}
+
+function formatDueDate(dueDate: string): string {
+  const date = new Date(dueDate);
+  return date.toLocaleDateString("ja-JP", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
 export function TodoItem({
   id,
   text,
   completed,
+  priority,
+  dueDate,
   isDeleting,
   isNew,
   onToggle,
   onDelete,
 }: TodoItemProps) {
+  const dueDateStatus = dueDate ? getDueDateStatus(dueDate) : null;
+
   return (
     <li
       className={[
         "flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm transition-all duration-300 dark:border-zinc-700 dark:bg-zinc-900",
+        PRIORITY_BORDER[priority],
         isDeleting ? "animate-slide-out pointer-events-none" : "",
         isNew ? "animate-slide-in" : "",
         completed ? "opacity-75" : "",
@@ -62,16 +97,44 @@ export function TodoItem({
         </span>
       </button>
 
-      <span
-        className={[
-          "min-w-0 flex-1 text-base leading-relaxed",
-          completed
-            ? "text-zinc-500 line-through decoration-2 dark:text-zinc-400"
-            : "text-zinc-900 dark:text-zinc-100",
-        ].join(" ")}
-      >
-        {text}
-      </span>
+      <div className="min-w-0 flex-1">
+        <span
+          className={[
+            "block text-base leading-relaxed",
+            completed
+              ? "text-zinc-500 line-through decoration-2 dark:text-zinc-400"
+              : "text-zinc-900 dark:text-zinc-100",
+          ].join(" ")}
+        >
+          {text}
+        </span>
+        {dueDate && dueDateStatus && (
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span
+              className={[
+                "text-sm",
+                dueDateStatus === "overdue"
+                  ? "text-red-600 dark:text-red-400"
+                  : dueDateStatus === "today"
+                    ? "text-orange-600 dark:text-orange-400"
+                    : "text-zinc-500 dark:text-zinc-400",
+              ].join(" ")}
+            >
+              {formatDueDate(dueDate)}
+            </span>
+            {dueDateStatus === "overdue" && (
+              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300">
+                ⚠️ 期限切れ
+              </span>
+            )}
+            {dueDateStatus === "today" && (
+              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-300">
+                📅 今日まで
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       <button
         type="button"
